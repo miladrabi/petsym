@@ -77,7 +77,7 @@ WSGI_APPLICATION = 'pulmoscope.wsgi.application'
 
 DATABASES = {
     "default": dj_database_url.config(
-        default=os.getenv("DATABASE_URL", "sqlite:///db.sqlite3"),
+        default=os.getenv("postgresql://petsym_db_user:dbflkxkSla6b7vvx32nc4T3vgFTz0Ywt@dpg-d4toscn5r7bs73fgqcjg-a.oregon-postgres.render.com/petsym_db", "sqlite:///db.sqlite3"),
         conn_max_age=600,
         ssl_require=False,
     )
