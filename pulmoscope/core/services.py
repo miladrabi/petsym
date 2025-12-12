@@ -1,5 +1,7 @@
 # core/services.py
 
+import os
+from pathlib import Path
 from datetime import timedelta
 
 from django.utils import timezone
@@ -7,24 +9,28 @@ from django.utils import timezone
 from .models import Appointment, Patient, RiskScore, BatchRun, BatchConfig
 
 import torch
-import mlflow.pytorch
+from .nn_model import NN
+
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+MODEL_PATH = BASE_DIR / "models" / "pulmoscope_nn.pt"
+DEVICE = "cpu"  # Render free tier; CPU is fine
+
+_model_cache = None
 
 
 # MLFlow Configuration
-
-MLFLOW_MODEL_URI = "models:/pulmoscope_nn/Production"
-DEVICE = "cpu"
 
 _model_cache = None  # lazy-loaded MLflow model
 
 
 def get_model():
-    """
-    Lazily load the MLflow-registered PyTorch model once per process.
-    """
     global _model_cache
     if _model_cache is None:
-        model = mlflow.pytorch.load_model(MLFLOW_MODEL_URI)
+        # input_features must match training
+        model = NN(input_features=21, hidden_features=64, out_features=3)
+        state_dict = torch.load(MODEL_PATH, map_location=DEVICE)
+        model.load_state_dict(state_dict)
         model.to(DEVICE)
         model.eval()
         _model_cache = model
@@ -64,10 +70,6 @@ def patient_to_features(patient: Patient):
 
 
 def predict_with_model(patient: Patient):
-    """
-    Use the MLflow model to predict risk for a single patient.
-    Returns (probability, risk_band, explanation_string).
-    """
     model = get_model()
 
     # Build feature tensor: shape (1, num_features)
@@ -78,7 +80,7 @@ def predict_with_model(patient: Patient):
         logits = model(x)
         probs = torch.softmax(logits, dim=1)
         print(probs)
-        # Assume 3-class model: 0=LOW, 1=MEDIUM, 2=HIGH (adjust if different)
+        # Assume 3-class model: 0=LOW, 1=MEDIUM, 2=HIGH
         pred_class = int(torch.argmax(probs, dim=1).item())
         prob = float(probs[0, pred_class].item())
 
