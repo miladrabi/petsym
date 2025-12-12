@@ -1,0 +1,96 @@
+import os
+import torch
+import pandas as pd
+from pathlib import Path
+from sklearn.metrics import accuracy_score
+from sklearn.model_selection import train_test_split
+
+EPOCHS = 500
+
+df = pd.read_csv('data/preprocessed/preproc_data.csv')
+X = df.iloc[:, 0:-1]
+y = df.iloc[:, -1]
+
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=42, shuffle=True, stratify=None)
+
+device = 'cuda' if torch.cuda.is_available() else 'cpu'
+
+class NN(torch.nn.Module):
+    def __init__(self, input_features=2, hidden_features=64, out_features=4):
+        super().__init__()
+        self.linear_layer = torch.nn.Sequential(
+            torch.nn.Linear(in_features=input_features, out_features=hidden_features),
+            torch.nn.ReLU(),
+            torch.nn.Linear(in_features=hidden_features, out_features=hidden_features),
+            torch.nn.ReLU(),
+            torch.nn.Linear(in_features=hidden_features, out_features=hidden_features),
+            torch.nn.ReLU(),
+            torch.nn.Linear(in_features=hidden_features, out_features=out_features),
+        )
+    def forward(self,x):
+        return self.linear_layer(x)
+
+def acc(y_true, y_pred):
+    y_true = y_true.cpu().detach().numpy()
+    y_pred = y_pred.cpu().detach().numpy()
+    return accuracy_score(y_true, y_pred) 
+
+# Data preparation
+X_train = torch.tensor(X_train.to_numpy(), dtype=torch.float32, device=device)
+y_train = torch.tensor(y_train.to_numpy(), dtype=torch.long,   device=device)
+
+X_test  = torch.tensor(X_test.to_numpy(),  dtype=torch.float32, device=device)
+y_test  = torch.tensor(y_test.to_numpy(),  dtype=torch.long,    device=device)
+
+model = NN(input_features=X_train.shape[1], hidden_features=64, out_features=3).to(device)
+optimizer = torch.optim.Adam(params=model.parameters(), lr=0.01)
+loss_fn = torch.nn.CrossEntropyLoss()
+    
+
+# ---------- TRAIN LOOP ----------
+for e in range(EPOCHS):
+    model.train()
+    y_logit = model(X_train)
+    loss = loss_fn(y_logit, y_train)
+
+    optimizer.zero_grad()
+    loss.backward()
+    optimizer.step()
+
+    # Log training loss every 10 epochs
+    if e % 10 == 0:
+        y_prob = torch.softmax(y_logit, dim=1)
+        y_pred = torch.argmax(y_prob, dim=1)
+        train_acc = acc(y_train, y_pred)
+
+    # Eval every 10 epochs
+    if e % 10 == 0:
+        model.eval()
+        with torch.inference_mode():
+            y_logit_test = model(X_test)
+            test_loss = loss_fn(y_logit_test, y_test)
+            y_prob_test = torch.softmax(y_logit_test, dim=1)
+            y_pred_test = torch.argmax(y_prob_test, dim=1)
+            test_acc = acc(y_test, y_pred_test)
+
+        print(f"epoch {e}, train loss: {loss.item():.4f}, test loss: {test_loss:.4f}, test acc: {test_acc:.4f}")
+
+# ---------- FINAL EVAL ----------
+model.eval()
+with torch.inference_mode():
+    y_logit_test = model(X_test)
+    final_test_loss = loss_fn(y_logit_test, y_test).item()
+    y_pred_test = torch.argmax(torch.softmax(y_logit_test, dim=1), dim=1)
+    final_test_acc = acc(y_test, y_pred_test)
+
+# Name of the registered model in MLflow
+registered_model_name = "petsym_nn"
+
+
+BASE_DIR = Path(__file__).resolve().parent
+models_dir = BASE_DIR / "models"
+models_dir.mkdir(exist_ok=True)
+
+model_path = models_dir / "petsym_nn.pt"
+torch.save(model.state_dict(), model_path)
+print("Saved model to", model_path)

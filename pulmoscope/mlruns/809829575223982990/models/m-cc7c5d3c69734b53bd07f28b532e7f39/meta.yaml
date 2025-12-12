@@ -1,0 +1,10 @@
+artifact_location: file:///Users/milad/Desktop/lung_guard/pulmoscope/mlruns/809829575223982990/models/m-cc7c5d3c69734b53bd07f28b532e7f39/artifacts
+creation_timestamp: 1764581599149
+experiment_id: '809829575223982990'
+last_updated_timestamp: 1764581601751
+model_id: m-cc7c5d3c69734b53bd07f28b532e7f39
+model_type: null
+name: model
+source_run_id: 152b888bbfaf4b04aa0b20c77a7fe0e1
+status: 2
+status_message: null

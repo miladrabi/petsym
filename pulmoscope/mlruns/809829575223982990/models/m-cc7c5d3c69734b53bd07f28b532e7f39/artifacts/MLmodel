@@ -1,0 +1,23 @@
+artifact_path: file:///Users/milad/Desktop/lung_guard/pulmoscope/mlruns/809829575223982990/models/m-cc7c5d3c69734b53bd07f28b532e7f39/artifacts
+flavors:
+  python_function:
+    config:
+      device: null
+    data: data
+    env:
+      conda: conda.yaml
+      virtualenv: python_env.yaml
+    loader_module: mlflow.pytorch
+    pickle_module_name: mlflow.pytorch.pickle_module
+    python_version: 3.13.9
+  pytorch:
+    code: null
+    model_data: data
+    pytorch_version: 2.9.1
+mlflow_version: 3.6.0
+model_id: m-cc7c5d3c69734b53bd07f28b532e7f39
+model_size_bytes: 47949
+model_uuid: m-cc7c5d3c69734b53bd07f28b532e7f39
+prompts: null
+run_id: 152b888bbfaf4b04aa0b20c77a7fe0e1
+utc_time_created: '2025-12-01 09:33:19.160256'

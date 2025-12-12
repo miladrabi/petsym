@@ -1,0 +1,15 @@
+creation_timestamp: 1764581601762
+current_stage: Production
+deployment_job_state: null
+description: null
+last_updated_timestamp: 1764581696133
+model_id: null
+name: pulmoscope_nn
+run_id: 152b888bbfaf4b04aa0b20c77a7fe0e1
+run_link: null
+source: runs:/152b888bbfaf4b04aa0b20c77a7fe0e1/model
+status: READY
+status_message: null
+storage_location: runs:/152b888bbfaf4b04aa0b20c77a7fe0e1/model
+user_id: null
+version: 1
